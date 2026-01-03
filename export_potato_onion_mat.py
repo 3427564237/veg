@@ -65,6 +65,15 @@ def build_arrays(
     target_size: tuple[int, int],
     desc: str,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    def imread_unicode(path: str) -> np.ndarray | None:
+        try:
+            data = np.fromfile(path, dtype=np.uint8)
+            if data.size == 0:
+                return None
+            return cv2.imdecode(data, cv2.IMREAD_COLOR)
+        except Exception:
+            return None
+
     w, h = target_size
     x_list: list[np.ndarray] = []
     y_list: list[int] = []
@@ -72,7 +81,7 @@ def build_arrays(
 
     bad = 0
     for s in tqdm(samples, desc=desc):
-        img = cv2.imread(s.path, cv2.IMREAD_COLOR)
+        img = imread_unicode(s.path)
         if img is None:
             bad += 1
             continue
