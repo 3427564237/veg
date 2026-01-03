@@ -11,10 +11,12 @@ It then computes:
   - test loss/accuracy by loading the saved_model and evaluating on test.mat
 
 Output:
-  /workspace/training_runs_summary.xlsx (by default)
+    /workspace/training_runs_summary.xlsx (by default)
 
 Usage:
-  python3 export_training_runs_excel.py --out training_runs_summary.xlsx
+    python3 export_training_runs_excel.py --out /workspace/training_runs_summary.xlsx
+    python3 export_training_runs_excel.py --root /workspace/simple --pattern 'model_*'
+    python3 export_training_runs_excel.py --skip-eval
 """
 
 from __future__ import annotations
@@ -32,10 +34,27 @@ import numpy as np
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Export training runs to Excel")
     p.add_argument(
+        "--root",
+        type=Path,
+        default=Path("/workspace/simple"),
+        help="Directory to scan for run subdirectories",
+    )
+    p.add_argument(
+        "--pattern",
+        type=str,
+        default="model_*",
+        help="Glob pattern under --root to treat as a run directory",
+    )
+    p.add_argument(
         "--out",
         type=Path,
         default=Path("/workspace/training_runs_summary.xlsx"),
         help="Output .xlsx file",
+    )
+    p.add_argument(
+        "--skip-eval",
+        action="store_true",
+        help="Skip loading/evaluating saved_model (faster, no TF needed)",
     )
     return p.parse_args()
 
@@ -53,6 +72,15 @@ def _safe_float(x: Any) -> float | None:
 
 def _read_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _maybe_read_json(path: Path) -> dict[str, Any] | None:
+    if not path.is_file():
+        return None
+    try:
+        return _read_json(path)
+    except Exception:
+        return None
 
 
 def _best_epoch_min(values: list[float]) -> int | None:
@@ -198,18 +226,24 @@ def _evaluate_saved_model(labels_json: dict[str, Any], saved_model_dir: Path) ->
         return None, None, f"evaluate failed: {e}"
 
 
-def _collect_run(dir_path: Path, *, manual_notes: str | None = None) -> RunRow:
+def _collect_run(dir_path: Path, *, skip_eval: bool, manual_notes: str | None = None) -> RunRow:
     labels_path = dir_path / "labels.json"
     history_path = dir_path / "history.json"
+    args_path = dir_path / "args.json"
     saved_model_dir = dir_path / "saved_model"
 
     labels_json = _read_json(labels_path) if labels_path.is_file() else {}
     history = _load_history_metrics(history_path) if history_path.is_file() else {}
 
-    # Try to read hyper-params if present; older runs may not store them.
-    hp = labels_json.get("hyperparams")
-    if not isinstance(hp, dict):
-        hp = {}
+    # Hyper-params: prefer args.json (new runs); fallback to labels.json["hyperparams"] (older).
+    hp: dict[str, Any] = {}
+    args_json = _maybe_read_json(args_path)
+    if isinstance(args_json, dict):
+        hp = args_json
+    else:
+        hp2 = labels_json.get("hyperparams")
+        if isinstance(hp2, dict):
+            hp = hp2
 
     epochs_ran = None
     for k in ("loss", "accuracy", "val_loss", "val_accuracy", "lr"):
@@ -218,7 +252,7 @@ def _collect_run(dir_path: Path, *, manual_notes: str | None = None) -> RunRow:
             break
 
     test_loss, test_acc, eval_note = (None, None, None)
-    if saved_model_dir.is_dir() and labels_json:
+    if (not skip_eval) and saved_model_dir.is_dir() and labels_json:
         test_loss, test_acc, eval_note = _evaluate_saved_model(labels_json, saved_model_dir)
 
     notes = "; ".join([x for x in [manual_notes, eval_note] if x]) or None
@@ -362,56 +396,27 @@ def _write_excel(out_path: Path, rows: list[RunRow]) -> None:
 def main() -> None:
     args = parse_args()
 
-    # Runs we have in workspace
-    run_dirs = [
-        Path("/workspace/simple/model_tf2_mat"),
-        Path("/workspace/simple/model_tf2_mat_reg"),
-        Path("/workspace/simple/model_tf2_mat_es_lr2"),
-    ]
+    root = args.root
+    if not root.is_dir():
+        raise FileNotFoundError(f"Root directory not found: {root}")
+
+    # Auto-discover run directories.
+    run_dirs = sorted([p for p in root.glob(args.pattern) if p.is_dir()])
 
     rows: list[RunRow] = []
     for d in run_dirs:
-        if d.is_dir() and (d / "labels.json").is_file():
-            rows.append(_collect_run(d))
+        if (d / "labels.json").is_file() or (d / "args.json").is_file() or (d / "history.json").is_file():
+            rows.append(_collect_run(d, skip_eval=bool(args.skip_eval)))
 
-    # Manual baseline row (from earlier console output) to preserve it even if files were overwritten.
-    rows.append(
-        RunRow(
-            run_name="baseline_console_10ep",
-            out_dir="(console)",
-            train_mat="/workspace/try/train.mat",
-            val_mat="/workspace/try/val.mat",
-            test_mat="/workspace/try/test.mat",
-            epochs_max=10,
-            epochs_ran=10,
-            batch_size=64,
-            learning_rate=1e-3,
-            l2=0.0,
-            dropout_rate=0.1,
-            conv_dropout_rate=0.0,
-            early_stop=False,
-            early_stop_monitor=None,
-            early_stop_patience=None,
-            early_stop_min_delta=None,
-            lr_schedule="none",
-            reduce_lr_monitor=None,
-            reduce_lr_factor=None,
-            reduce_lr_patience=None,
-            reduce_lr_min=None,
-            best_epoch_val_acc=None,
-            best_epoch_val_loss=None,
-            final_train_acc=None,
-            final_val_acc=None,
-            final_train_loss=None,
-            final_val_loss=None,
-            test_loss=1.3926024436950684,
-            test_accuracy=0.9416569471359253,
-            notes="from terminal output (10 epochs run); kept for write-up",
-        )
-    )
+    if not rows:
+        raise RuntimeError(f"No runs found under {root} matching pattern {args.pattern!r}")
+
+    # Sort by run_name for stable output.
+    rows.sort(key=lambda r: r.run_name)
 
     _write_excel(args.out, rows)
-    print(f"Wrote: {args.out}")
+
+    print(f"Wrote: {args.out} (rows={len(rows)})")
 
 
 if __name__ == "__main__":

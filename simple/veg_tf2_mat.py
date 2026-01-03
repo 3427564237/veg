@@ -238,7 +238,12 @@ def stratified_split_indices(y: np.ndarray, val_ratio: float, seed: int) -> tupl
     for cls in np.unique(y):
         idx = np.where(y == cls)[0]
         rng.shuffle(idx)
-        n_val = max(1, int(round(len(idx) * val_ratio)))
+        # Keep at least 1 sample per class in train when possible.
+        if len(idx) < 2:
+            n_val = 0
+        else:
+            n_val = int(round(len(idx) * val_ratio))
+            n_val = max(1, min(len(idx) - 1, n_val))
         val_idx.extend(idx[:n_val].tolist())
         train_idx.extend(idx[n_val:].tolist())
     train_idx_arr = np.asarray(train_idx, dtype=np.int64)
@@ -267,13 +272,13 @@ def build_model(
     x = tf.keras.layers.Conv2D(32, 3, padding="same", activation="relu", kernel_regularizer=reg, name="conv2")(x)
     x = tf.keras.layers.MaxPooling2D(pool_size=2, name="pool2")(x)
     if conv_dropout_rate and conv_dropout_rate > 0:
-        x = tf.keras.layers.Dropout(conv_dropout_rate, name="drop2")(x)
+        x = tf.keras.layers.SpatialDropout2D(conv_dropout_rate, name="drop2")(x)
 
     x = tf.keras.layers.Conv2D(32, 3, padding="same", activation="relu", kernel_regularizer=reg, name="conv3")(x)
     x = tf.keras.layers.Conv2D(32, 3, padding="same", activation="relu", kernel_regularizer=reg, name="conv4")(x)
     x = tf.keras.layers.MaxPooling2D(pool_size=2, name="pool4")(x)
     if conv_dropout_rate and conv_dropout_rate > 0:
-        x = tf.keras.layers.Dropout(conv_dropout_rate, name="drop4")(x)
+        x = tf.keras.layers.SpatialDropout2D(conv_dropout_rate, name="drop4")(x)
 
     x = tf.keras.layers.Flatten(name="flatten")(x)
     x = tf.keras.layers.Dense(128, activation="relu", kernel_regularizer=reg, name="fc1")(x)

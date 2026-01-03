@@ -1,0 +1,46 @@
+{
+  "train_mat": "/workspace/try/train.mat",
+  "val_mat": "/workspace/try/val.mat",
+  "test_mat": "/workspace/try/test.mat",
+  "x_key_train": "X",
+  "y_key_train": "y",
+  "x_key_val": "X",
+  "y_key_val": "y",
+  "x_key_test": "X",
+  "y_key_test": "y",
+  "label_to_index": {
+    "0": 0,
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "4": 4
+  },
+  "index_to_label": {
+    "0": 0,
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "4": 4
+  },
+  "input_shape": [
+    64,
+    64,
+    3
+  ],
+  "num_classes": 5,
+  "val_split": null,
+  "class_names": [
+    "Carrot",
+    "Ginger",
+    "Onion",
+    "Potato",
+    "Radish"
+  ],
+  "index_to_class_name": {
+    "0": "Carrot",
+    "1": "Ginger",
+    "2": "Onion",
+    "3": "Potato",
+    "4": "Radish"
+  }
+}
