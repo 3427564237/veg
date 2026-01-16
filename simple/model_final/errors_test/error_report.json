@@ -1,0 +1,88 @@
+{
+  "total": 857,
+  "correct": 851,
+  "errors": 6,
+  "accuracy": 0.9929988331388565,
+  "class_accuracy": {
+    "Carrot": 1.0,
+    "Ginger": 0.9903846153846154,
+    "Onion": 0.994535519125683,
+    "Potato": 0.9826589595375722,
+    "Radish": 1.0
+  },
+  "confusion_matrix": [
+    [
+      172,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      206,
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      1,
+      182,
+      0,
+      0
+    ],
+    [
+      0,
+      2,
+      0,
+      170,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      121
+    ]
+  ],
+  "error_details": [
+    {
+      "file": "dataset_64x64/test/Ginger/Ginger_fromTempTest_20251228_043518_000161.jpg",
+      "true": "Ginger",
+      "pred": "Carrot",
+      "confidence": 0.6371597051620483
+    },
+    {
+      "file": "dataset_64x64/test/Ginger/IMG_20251227_170003.jpg",
+      "true": "Ginger",
+      "pred": "Potato",
+      "confidence": 0.9230490326881409
+    },
+    {
+      "file": "dataset_64x64/test/Onion/Onion_fromTempTest_20251228_043518_000003.jpg",
+      "true": "Onion",
+      "pred": "Ginger",
+      "confidence": 0.9781113862991333
+    },
+    {
+      "file": "dataset_64x64/test/Potato/图片_20251227181517_1479_59.jpg",
+      "true": "Potato",
+      "pred": "Ginger",
+      "confidence": 0.9968568086624146
+    },
+    {
+      "file": "dataset_64x64/test/Potato/图片_20251227181529_1489_59.jpg",
+      "true": "Potato",
+      "pred": "Ginger",
+      "confidence": 0.7114737629890442
+    },
+    {
+      "file": "dataset_64x64/test/Potato/图片_20251227181532_1491_59.jpg",
+      "true": "Potato",
+      "pred": "Radish",
+      "confidence": 0.9649770259857178
+    }
+  ]
+}

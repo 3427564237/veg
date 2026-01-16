@@ -1,3 +1,52 @@
-dataset_64x64/
-__pycache__/
+# ============================================
+# 蔬菜图像分类项目 - GitHub发布专用 .gitignore
+# ============================================
+
+# === 大型数据文件 (排除MAT文件和完整训练集) ===
+try/
+dataset_64x64/train/
 temp_data/
+
+# === 超参数调优实验模型 (只保留最终模型 model_final) ===
+simple/model_tf2_mat/
+simple/model_tf2_mat_es_lr/
+simple/model_tf2_mat_es_lr2/
+simple/model_tf2_mat_es_lr2_lracc/
+simple/model_tf2_mat_es_lr2_ls_aug/
+simple/model_tf2_mat_reg/
+simple/model_sweep_*/
+simple/model_refine_*/
+simple/model_try_vloss*/
+simple/best_model
+
+# === 隔离的数据 ===
+leakage_quarantine/
+leakage_quarantine_val/
+
+# === Python缓存 ===
+__pycache__/
+*.pyc
+*.pyo
+.Python
+*.egg-info/
+dist/
+build/
+
+# === IDE配置 ===
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# === OS文件 ===
+.DS_Store
+Thumbs.db
+
+# === 临时文件 ===
+*.tmp
+*.bak
+*.log
+
+# === Jupyter ===
+.ipynb_checkpoints/

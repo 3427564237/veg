@@ -1,0 +1,22 @@
+{
+  "train_dir": "dataset_64x64/train",
+  "test_dir": "dataset_64x64/test",
+  "batch_size": 64,
+  "epochs": 60,
+  "learning_rate": 0.001,
+  "l2": 5e-05,
+  "dropout_rate": 0.2,
+  "conv_dropout_rate": 0.1,
+  "label_smoothing": 0.05,
+  "seed": 42,
+  "class_names": [
+    "Carrot",
+    "Ginger",
+    "Onion",
+    "Potato",
+    "Radish"
+  ],
+  "test_accuracy": 0.9929988384246826,
+  "test_loss": 0.04581261798739433,
+  "timestamp": "2026-01-16T08:14:07.150034"
+}
